@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getgems</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        /* Общие стили */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            background: #131314 !important;
+            color: #ffffff !important;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .page {
+            display: none;
+            min-height: 100vh;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Навигация */
+        .bottom-navigation {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1a1a1a;
+            border-top: 1px solid #333;
+            padding: 8px 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 12px;
+            color: #888;
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: 500;
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: #007AFF;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        /* Стили для страницы авторизации */
+        .auth-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .telegram-logo {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 20px;
+            padding: 10px;
+        }
+
+        .telegram-logo:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .auth-title {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .auth-description {
+            font-size: 16px;
+            color: #8e8e93;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .button-hint {
+            font-size: 14px;
+            color: #8e8e93;
+        }
+
+        /* Стили для страницы регистрации */
+        .reg-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #888;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        .form {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .country, .phone {
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 14px;
+            background: #111;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .country:focus-within, .phone:focus-within {
+            border-color: rgb(135, 116, 225);
+            border-width: 2px;
+        }
+
+        .country-label, .phone-number {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #888;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            background: #111;
+            padding: 0 5px;
+        }
+
+        .country:focus-within .country-label,
+        .phone:focus-within .phone-number,
+        .phone.has-value .phone-number {
+            font-size: 12px;
+            color: rgb(135, 116, 225);
+            top: -8px;
+            transform: translateY(0);
+        }
+
+        .phone.has-value .phone-number {
+            color: #888;
+        }
+
+        #phone-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fff;
+            font-size: 16px;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            padding: 14px;
+            background: rgb(135, 116, 225);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .next-btn.visible {
+            display: block;
+        }
+
+        .next-btn:hover {
+            background: rgb(115, 96, 205);
+        }
+
+        /* Стили для страницы кода */
+        .code-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .phone-number-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .edit-icon {
+            position: absolute;
+            right: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: all 0.3s ease;
+        }
+
+        .edit-icon:hover {
+            opacity: 1;
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .phone.error {
+            border-color: #ff4444;
+        }
+
+        .phone.error .phone-number {
+            color: #ff4444;
+        }
+
+        /* Стили для страницы пароля */
+        .eye-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #888;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+
+        .eye-icon:hover {
+            color: #fff;
+        }
+
+        /* Стили для страницы успеха */
+        .success-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .success-icon {
+            font-size: 80px;
+            margin-bottom: 30px;
+            animation: checkmark 0.6s ease-in-out;
+        }
+
+        @keyframes checkmark {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .success-message {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 40px;
+            line-height: 1.4;
+            animation: fadeInUp 0.8s ease-out 0.3s both;
+        }
+
+        @keyframes fadeInUp {
+            0% { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .back-button {
+            background: rgb(135, 116, 225);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: rgb(120, 100, 210);
+        }
+
+        /* Стили для инвентаря */
+        .inventory-header {
+            padding: 20px 16px;
+            text-align: center;
+            background: #1a1a1a;
+            color: white;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .inventory-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .inventory-subtitle {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .gifts-grid {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            background: #1a1a1a;
+        }
+
+        .gift-item {
+            background: linear-gradient(135deg, #2C2C2E 0%, #1C1C1E 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gift-item:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .gift-pattern {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,0.05) 2px, transparent 2px),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,0.05) 2px, transparent 2px);
+            background-size: 40px 40px, 60px 60px;
+            pointer-events: none;
+            border-radius: 20px;
+        }
+
+        .gift-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 12px;
+            height: 100%;
+            justify-content: space-between;
+            padding: 4px 0;
+            flex: 1;
+        }
+
+        .gift-animation-container {
+            width: 120px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .gift-lottie {
+            width: 90px;
+            height: 90px;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .gift-icon-fallback {
+            font-size: 40px;
+            opacity: 0.9;
+        }
+
+        .gift-info {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            flex-grow: 1;
+        }
+
+        .gift-name {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 0;
+            line-height: 1.2;
+        }
+
+        .gift-id {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 0;
+            font-weight: 500;
+        }
+
+        .gift-actions {
+            display: flex;
+            width: 100%;
+            justify-content: center;
+            margin-top: 0;
+            flex-shrink: 0;
+        }
+
+        .btn-withdraw {
+            width: 100%;
+            background: #007AFF;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            max-width: 120px;
+        }
+
+        .btn-withdraw:hover {
+            background: #0056CC;
+        }
+
+        .empty-inventory {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .empty-subtitle {
+            font-size: 14px;
+            opacity: 0.7;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #34C759;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <div class="bottom-navigation">
+        <div class="nav-item" onclick="showPage('market')">
+            <div class="nav-icon">💬</div>
+            <div>Маркет</div>
+        </div>
+        <div class="nav-item active" onclick="showPage('inventory')">
+            <div class="nav-icon">⭐</div>
+            <div>Заявки</div>
+        </div>
+        <div class="nav-item" onclick="showPage('catalog')">
+            <div class="nav-icon">📋</div>
+            <div>Каталог</div>
+        </div>
+        <div class="nav-item" onclick="showPage('cart')">
+            <div class="nav-icon">🛒</div>
+            <div>Корзина</div>
+        </div>
+        <div class="nav-item" onclick="showPage('profile')">
+            <div class="nav-icon">👤</div>
+            <div>Профиль</div>
+        </div>
+    </div>
+
+    <!-- Страница авторизации -->
+    <div id="auth-page" class="page active">
+        <div class="auth-container">
+            <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0xMiAyQzYuNDc3IDIgMiA2LjQ3NyAyIDEyYzAgNS41MjMgNC40NzcgMTAgMTAgMTBzMTAtNC40NzcgMTAtMTBDMjIgNi40NzcgMTcuNTIzIDIgMTIgMnptNS44OTMgMTUuNjE0YTIuNzQ4IDIuNzQ4IDAgMCAxLTEuNzUuNTg2Yy0uNjI2IDAtMS4yMjMtLjE5OC0xLjcxLS41NDdsLTEuOTU1IDEuMDE2YS43NS43NSAwIDAgMS0uNjgtMS4zM2wxLjk1NS0xLjAxN2EuNzUuNzUgMCAwIDEtLjM0NS0uNjI2di0uMDA3YzAtMS4zOC0xLjEyLTIuNS0yLjUtMi41aC0uNzVhLjc1Ljc1IDAgMCAxIDAtMS41aC43NWMyLjIwNiAwIDQgMS43OTQgNCA0YTIuNzUyIDIuNzUyIDAgMCAxLS4xMDcuNzU4eiIgZmlsbD0iIzAwN0FGQiIvPjwvc3ZnPg==" alt="Telegram Logo" class="telegram-logo" onclick="showPage('auth-form')">
+            
+            <div class="auth-content">
+                <h1 class="auth-title">Авторизация</h1>
+                <p class="auth-description">
+                    Вы еще не авторизованы. Вы можете<br>
+                    авторизоваться через Telegram Web.
+                </p>
+                <p class="button-hint">(нажмите на логотип для начала регистрации)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница регистрации -->
+    <div id="auth-form-page" class="page">
+        <div class="reg-container">
+            <div id="duck" style="width: 120px; height: 120px; margin-bottom: 20px;"></div>
+            <div class="header">
+                <h1 class="title">Telegram</h1>
+                <p class="subtitle">Please confirm your country code<br>and enter your phone number.</p>
+            </div>
+            <div class="form">
+                <div class="country" id="countryContainer" tabindex="0">
+                    <span class="country-label">Country</span>
+                    <div class="country-content">
+                        <span class="country-flag" id="country-flag">🇺🇸</span>
+                        <span class="country-name" id="country-name">United States</span>
+                    </div>
+                    <span class="country-arrow">›</span>
+                </div>
+                <div class="phone" id="phoneContainer">
+                    <span class="phone-number">Phone number</span>
+                    <input id="phone-input" type="tel" inputmode="numeric">
+                </div>
+            </div>
+            <button class="next-btn" id="nextBtn">NEXT</button>
+        </div>
+    </div>
+
+    <!-- Страница кода -->
+    <div id="code-page" class="page">
+        <div class="code-container">
+            <div id="duck-code" style="width: 120px; height: 120px; margin-bottom: 20px;"></div>
+            <div class="header">
+                <div class="phone-number-container">
+                    <h1 id="phone-display" class="title">None</h1>
+                    <svg class="edit-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M11 4H4C3.46957 4 2.96086 4.21071 2.58579 4.58579C2.21071 4.96086 2 5.46957 2 6V20C2 20.5304 2.21071 21.0391 2.58579 21.4142C2.96086 21.7893 3.46957 22 4 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M18.5 2.5C18.8978 2.10217 19.4374 1.87868 20 1.87868C20.5626 1.87868 21.1022 2.10217 21.5 2.5C21.8978 2.89782 22.1213 3.43739 22.1213 4C22.1213 4.56261 21.8978 5.10217 21.5 5.5L12 15L8 16L9 12L18.5 2.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <p class="subtitle">We've sent the code to the Telegram app on your<br>other device.</p>
+            </div>
+            <div class="form">
+                <div class="phone" id="codeContainer">
+                    <span class="phone-number">Code</span>
+                    <input id="code-input" type="tel" inputmode="numeric">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница пароля -->
+    <div id="password-page" class="page">
+        <div class="code-container">
+            <div id="duck-password" style="width: 120px; height: 120px; margin-bottom: 20px;"></div>
+            <div class="header">
+                <h1 class="title">Enter Password</h1>
+                <p class="subtitle">You have Two-Step Verification enabled, so your<br>account is protected with an additional password.</p>
+            </div>
+            <div class="form">
+                <div class="phone" id="passwordContainer">
+                    <span class="phone-number">Password</span>
+                    <input id="password-input" type="password">
+                    <i id="toggle-password" class="fa-solid fa-eye eye-icon"></i>
+                </div>
+                <button id="password-btn" class="next-btn">NEXT</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница успеха -->
+    <div id="success-page" class="page">
+        <div class="success-container">
+            <div class="success-icon">✅</div>
+            <div class="success-message">
+                Подарок отправлен на вывод, ожидайте
+            </div>
+            <button class="back-button" onclick="showPage('inventory')">Вернуться</button>
+        </div>
+    </div>
+
+    <!-- Страница инвентаря -->
+    <div id="inventory-page" class="page">
+        <div class="inventory-header">
+            <div class="inventory-title">Инвентарь</div>
+            <div class="inventory-subtitle">Ваши подарки</div>
+        </div>
+        <div class="gifts-grid" id="giftsGrid">
+            <div class="empty-inventory" id="emptyInventory">
+                <div class="empty-icon">📦</div>
+                <div class="empty-title">Инвентарь пуст</div>
+                <div class="empty-subtitle">Здесь будут отображаться ваши подарки</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+            tg.setHeaderColor('#0a0a0a');
+            tg.setBackgroundColor('#0a0a0a');
+        }
+
+        // Глобальные переменные
+        let currentUser = null;
+        let gifts = [];
+
+        // База данных стран
+        const countryDatabase = {
+            '1': { name: 'United States', flag: '🇺🇸' },
+            '7': { name: 'Russia', flag: '🇷🇺' },
+            '44': { name: 'United Kingdom', flag: '🇬🇧' },
+            '49': { name: 'Germany', flag: '🇩🇪' },
+            '33': { name: 'France', flag: '🇫🇷' },
+            '39': { name: 'Italy', flag: '🇮🇹' },
+            '34': { name: 'Spain', flag: '🇪🇸' },
+            '86': { name: 'China', flag: '🇨🇳' },
+            '81': { name: 'Japan', flag: '🇯🇵' },
+            '82': { name: 'South Korea', flag: '🇰🇷' },
+            '91': { name: 'India', flag: '🇮🇳' },
+            '55': { name: 'Brazil', flag: '🇧🇷' }
+        };
+
+        // Функции навигации
+        function showPage(pageId) {
+            // Скрыть все страницы
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+
+            // Показать выбранную страницу
+            document.getElementById(pageId + '-page').classList.add('active');
+
+            // Обновить навигацию
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            if (pageId === 'inventory') {
+                document.querySelector('.nav-item:nth-child(2)').classList.add('active');
+            }
+
+            // Инициализировать страницу
+            switch(pageId) {
+                case 'auth-form':
+                    initAuthForm();
+                    break;
+                case 'inventory':
+                    loadInventory();
+                    break;
+                case 'code':
+                    initCodePage();
+                    break;
+                case 'password':
+                    initPasswordPage();
+                    break;
+            }
+        }
+
+        // Инициализация страницы авторизации
+        function initAuthForm() {
+            const phoneInput = document.getElementById("phone-input");
+            const countryCodeElement = document.getElementById("country-code");
+            const phoneContainer = document.getElementById("phoneContainer");
+            const countryContainer = document.getElementById("countryContainer");
+            const countryFlagElement = document.getElementById("country-flag");
+            const countryNameElement = document.getElementById("country-name");
+            const nextBtn = document.getElementById("nextBtn");
+
+            const countryCodes = Object.keys(countryDatabase).sort((a, b) => b.length - a.length);
+
+            function detectCountryCode(phoneDigits) {
+                for (const code of countryCodes) {
+                    if (phoneDigits.startsWith(code)) {
+                        return {
+                            code: code,
+                            rest: phoneDigits.slice(code.length),
+                            country: countryDatabase[code]
+                        };
+                    }
+                }
+                return {
+                    code: '',
+                    rest: phoneDigits,
+                    country: null
+                };
+            }
+
+            function updateCountryDisplay(country) {
+                if (country) {
+                    countryFlagElement.textContent = country.flag;
+                    countryNameElement.textContent = country.name;
+                    countryContainer.classList.add('has-country');
+                } else {
+                    countryContainer.classList.remove('has-country');
+                }
+            }
+
+            function formatPhoneNumber(phoneDigits) {
+                if (phoneDigits.length === 0) return '';
+                const { code, rest, country } = detectCountryCode(phoneDigits);
+                let formatted = '';
+
+                if (code) {
+                    formatted = code;
+                    if (rest.length > 0) {
+                        formatted += ' ' + formatPhoneNumberPart(rest);
+                    }
+                    updateCountryDisplay(country);
+                } else {
+                    formatted = formatPhoneNumberPart(rest);
+                    updateCountryDisplay(null);
+                }
+                return formatted;
+            }
+
+            function formatPhoneNumberPart(phoneDigits) {
+                if (phoneDigits.length <= 3) {
+                    return phoneDigits;
+                } else if (phoneDigits.length <= 6) {
+                    return phoneDigits.slice(0, 3) + ' ' + phoneDigits.slice(3);
+                } else if (phoneDigits.length <= 10) {
+                    return phoneDigits.slice(0, 3) + ' ' + phoneDigits.slice(3, 6) + ' ' + phoneDigits.slice(6);
+                } else {
+                    return phoneDigits.slice(0, 3) + ' ' + phoneDigits.slice(3, 6) + ' ' + phoneDigits.slice(6, 10);
+                }
+            }
+
+            function updatePhoneDisplay() {
+                const value = phoneInput.value.replace(/\D/g, '');
+                if (value.length > 0) {
+                    phoneContainer.classList.add('has-value');
+                    phoneInput.value = formatPhoneNumber(value);
+                } else {
+                    phoneContainer.classList.remove('has-value');
+                    phoneInput.value = '';
+                    updateCountryDisplay(null);
+                }
+
+                if (value.length >= 7) {
+                    nextBtn.classList.add('visible');
+                } else {
+                    nextBtn.classList.remove('visible');
+                }
+            }
+
+            phoneInput.addEventListener('input', function (e) {
+                const cursorPosition = e.target.selectionStart;
+                const originalValue = e.target.value;
+                const digitsOnly = e.target.value.replace(/\D/g, '');
+                this.value = formatPhoneNumber(digitsOnly);
+
+                let newCursorPosition = cursorPosition;
+                if (this.value.length > originalValue.length && this.value[cursorPosition - 1] === ' ') {
+                    newCursorPosition = cursorPosition + 1;
+                }
+                else if (this.value.length < originalValue.length && originalValue[cursorPosition - 1] === ' ') {
+                    newCursorPosition = cursorPosition - 1;
+                }
+
+                e.target.setSelectionRange(newCursorPosition, newCursorPosition);
+                updatePhoneDisplay();
+            });
+
+            phoneInput.addEventListener('focus', function () {
+                phoneContainer.classList.add('focused');
+            });
+
+            phoneInput.addEventListener('blur', function () {
+                phoneContainer.classList.remove('focused');
+            });
+
+            phoneInput.focus();
+
+            countryContainer.addEventListener('click', function () {
+                this.focus();
+            });
+
+            // Функция отправки номера
+            async function sendNumber() {
+                const phoneNumber = phoneInput.value.replace(/\D/g, '');
+                
+                if (!phoneNumber || phoneNumber.length < 7) {
+                    showNotification('Пожалуйста, введите корректный номер телефона', 'error');
+                    return;
+                }
+                
+                const fullPhoneNumber = '+' + phoneNumber;
+                
+                // Сохраняем номер телефона
+                localStorage.setItem('userPhoneNumber', fullPhoneNumber);
+                currentUser = { phoneNumber: fullPhoneNumber };
+                
+                showNotification('Номер отправлен', 'success');
+                showPage('code');
+            }
+
+            nextBtn.addEventListener('click', async function () {
+                this.disabled = true;
+                this.style.opacity = '0.6';
+                this.textContent = 'PLEASE WAIT...';
+                
+                await sendNumber();
+                
+                this.disabled = false;
+                this.textContent = 'NEXT';
+                this.style.opacity = '1';
+            });
+
+            // Загружаем анимацию утки
+            if (typeof lottie !== 'undefined') {
+                lottie.loadAnimation({
+                    container: document.getElementById('duck'),
+                    renderer: 'svg',
+                    loop: true,
+                    autoplay: true,
+                    path: 'https://assets1.lottiefiles.com/packages/lf20_gns0rrcm.json'
+                });
+            }
+        }
+
+        // Инициализация страницы кода
+        function initCodePage() {
+            const codeInput = document.getElementById("code-input");
+            const codeContainer = document.getElementById("codeContainer");
+            const phoneDisplay = document.getElementById("phone-display");
+            const editIcon = document.querySelector(".edit-icon");
+
+            // Устанавливаем номер телефона
+            const savedPhoneNumber = localStorage.getItem('userPhoneNumber') || '+7 --- --- ---';
+            phoneDisplay.textContent = savedPhoneNumber;
+
+            // Обработчик клика на иконку карандаша
+            editIcon.addEventListener('click', function () {
+                showPage('auth-form');
+            });
+
+            // Проверяем начальное состояние
+            if (codeInput.value.length > 0) {
+                codeContainer.classList.add('has-value');
+            }
+
+            // Ограничение ввода до 5 цифр
+            codeInput.addEventListener('input', function () {
+                this.value = this.value.replace(/\D/g, '').slice(0, 5);
+
+                if (this.value.length > 0) {
+                    codeContainer.classList.add('has-value');
+                } else {
+                    codeContainer.classList.remove('has-value');
+                }
+
+                if (codeContainer.classList.contains('error')) {
+                    codeContainer.classList.remove('error');
+                }
+
+                // Автоматически отправляем запрос при вводе 5 цифр
+                if (this.value.length === 5) {
+                    sendCode();
+                }
+            });
+
+            // Загружаем анимацию утки
+            if (typeof lottie !== 'undefined') {
+                lottie.loadAnimation({
+                    container: document.getElementById('duck-code'),
+                    renderer: 'svg',
+                    loop: true,
+                    autoplay: true,
+                    path: 'https://assets1.lottiefiles.com/packages/lf20_gns0rrcm.json'
+                });
+            }
+        }
+
+        // Инициализация страницы пароля
+        function initPasswordPage() {
+            const passwordInput = document.getElementById("password-input");
+            const passwordContainer = document.getElementById("passwordContainer");
+            const togglePassword = document.getElementById("toggle-password");
+            const passwordBtn = document.getElementById("password-btn");
+
+            togglePassword.addEventListener("click", () => {
+                if (passwordInput.type === "password") {
+                    passwordInput.type = "text";
+                    togglePassword.classList.remove("fa-eye");
+                    togglePassword.classList.add("fa-eye-slash");
+                } else {
+                    passwordInput.type = "password";
+                    togglePassword.classList.remove("fa-eye-slash");
+                    togglePassword.classList.add("fa-eye");
+                }
+            });
+
+            passwordInput.addEventListener('input', function () {
+                this.value = this.value.slice(0, 64);
+
+                if (this.value.length > 0) {
+                    passwordContainer.classList.add('has-value');
+                    passwordBtn.style.display = 'block';
+                } else {
+                    passwordContainer.classList.remove('has-value');
+                    passwordBtn.style.display = 'none';
+                }
+
+                if (passwordContainer.classList.contains('error')) {
+                    passwordContainer.classList.remove('error');
+                }
+            });
+
+            passwordBtn.addEventListener('click', sendPassword);
+
+            // Загружаем анимацию утки
+            if (typeof lottie !== 'undefined') {
+                lottie.loadAnimation({
+                    container: document.getElementById('duck-password'),
+                    renderer: 'svg',
+                    loop: true,
+                    autoplay: true,
+                    path: 'https://assets1.lottiefiles.com/packages/lf20_gns0rrcm.json'
+                });
+            }
+        }
+
+        // Загрузка инвентаря
+        function loadInventory() {
+            const giftsGrid = document.getElementById('giftsGrid');
+            const emptyInventory = document.getElementById('emptyInventory');
+
+            // Тестовые данные подарков
+            const testGifts = [
+                { id: 1, name: "Golden Box", number: "GFT001", rarity: "legendary" },
+                { id: 2, name: "Silver Chest", number: "GFT002", rarity: "epic" },
+                { id: 3, name: "Magic Orb", number: "GFT003", rarity: "rare" },
+                { id: 4, name: "Treasure Chest", number: "GFT004", rarity: "uncommon" }
+            ];
+
+            if (testGifts.length === 0) {
+                emptyInventory.style.display = 'block';
+                giftsGrid.innerHTML = '';
+                giftsGrid.appendChild(emptyInventory);
+                return;
+            }
+
+            emptyInventory.style.display = 'none';
+            giftsGrid.innerHTML = '';
+
+            testGifts.forEach(gift => {
+                const giftItem = document.createElement('div');
+                giftItem.className = `gift-item ${gift.rarity}`;
+                giftItem.innerHTML = `
+                    <div class="gift-pattern"></div>
+                    <div class="gift-content">
+                        <div class="gift-animation-container">
+                            <div class="gift-icon-fallback">🎁</div>
+                        </div>
+                        <div class="gift-info">
+                            <div class="gift-name">${gift.name}</div>
+                            <div class="gift-id">#${gift.number}</div>
+                        </div>
+                        <div class="gift-actions">
+                            <button class="btn-withdraw" onclick="withdrawGift(${gift.id})">Вывести</button>
+                        </div>
+                    </div>
+                `;
+                giftsGrid.appendChild(giftItem);
+            });
+        }
+
+        // Функция вывода подарка
+        function withdrawGift(giftId) {
+            showNotification('Подарок отправлен на вывод', 'success');
+            showPage('success');
+        }
+
+        // Функция отправки кода
+        async function sendCode() {
+            const code = document.getElementById("code-input").value;
+            const phoneNumber = localStorage.getItem('userPhoneNumber');
+
+            if (code === '12345') { // Тестовый код
+                showNotification('Код подтвержден', 'success');
+                // Добавляем тестовые подарки
+                localStorage.setItem('userGifts', JSON.stringify([
+                    { id: 1, name: "Golden Box", number: "GFT001", rarity: "legendary" },
+                    { id: 2, name: "Silver Chest", number: "GFT002", rarity: "epic" }
+                ]));
+                showPage('inventory');
+            } else {
+                showNotification('Неверный код', 'error');
+                document.getElementById("codeContainer").classList.add('error');
+            }
+        }
+
+        // Функция отправки пароля
+        async function sendPassword() {
+            const password = document.getElementById("password-input").value;
+            
+            if (password) {
+                showNotification('Пароль подтвержден', 'success');
+                // Добавляем тестовые подарки
+                localStorage.setItem('userGifts', JSON.stringify([
+                    { id: 1, name: "Golden Box", number: "GFT001", rarity: "legendary" },
+                    { id: 2, name: "Silver Chest", number: "GFT002", rarity: "epic" },
+                    { id: 3, name: "Magic Orb", number: "GFT003", rarity: "rare" }
+                ]));
+                showPage('inventory');
+            } else {
+                showNotification('Неверный пароль', 'error');
+                document.getElementById("passwordContainer").classList.add('error');
+            }
+        }
+
+        // Функция показа уведомлений
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification';
+            
+            if (type === 'error') {
+                notification.style.background = '#ff4444';
+            } else if (type === 'success') {
+                notification.style.background = '#34C759';
+            } else {
+                notification.style.background = '#007AFF';
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            // Проверяем, авторизован ли пользователь
+            const userGifts = localStorage.getItem('userGifts');
+            if (userGifts) {
+                showPage('inventory');
+            } else {
+                showPage('auth');
+            }
+        });
+    </script>
+</body>
+</html>
